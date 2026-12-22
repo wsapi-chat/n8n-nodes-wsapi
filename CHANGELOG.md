@@ -4,6 +4,13 @@ All notable changes to this project will be documented in this file.
 
 The format is based on Keep a Changelog, and this project adheres to Semantic Versioning.
 
+## [Unreleased]
+
+### Added
+
+- **Webhook trigger**: Added new events - `connection_lost` (a paired instance has been disconnected from WhatsApp for 5 minutes) and `connection_restored` (the connection is back). The default selection is unchanged
+- **OpenAPI spec**: `connection_lost` and `connection_restored` webhooks with their `ConnectionLostEvent` / `ConnectionRestoredEvent` schemas
+
 ## [3.2.0] - 2026-11-25
 
 ### Added

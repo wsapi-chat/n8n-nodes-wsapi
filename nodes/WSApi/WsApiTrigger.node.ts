@@ -88,6 +88,18 @@ export class WsApiTrigger implements INodeType {
             description: "Chat status message updated",
           },
           {
+            name: "Connection Lost",
+            value: "connection_lost",
+            description:
+              "Paired instance has been disconnected from WhatsApp for 5 minutes",
+          },
+          {
+            name: "Connection Restored",
+            value: "connection_restored",
+            description:
+              "Instance reconnected to WhatsApp after a Connection Lost event",
+          },
+          {
             name: "Contact",
             value: "contact",
             description: "Contact information updated",

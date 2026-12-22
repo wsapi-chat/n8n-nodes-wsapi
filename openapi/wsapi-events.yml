@@ -960,6 +960,66 @@ webhooks:
       responses:
         "200":
           description: Return a 200 status to indicate that the data was received successfully
+  connection_lost:
+    post:
+      operationId: receiveConnectionLostEvent
+      tags:
+        - Session
+      summary: Connection lost event
+      description: >-
+        System event emitted when a paired instance has been disconnected from
+        WhatsApp for 5 consecutive minutes. Sent once per outage. The outage
+        ends with `connection_restored`, or with `logged_out` if the instance
+        is unpaired before it reconnects. The event may be delivered more than
+        once, always with the same `eventId`. This is a system event — it is
+        always delivered regardless of event filter configuration and cannot
+        be opted out of.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionLostEvent"
+            example:
+              eventId: evt_cdef012345678901
+              instanceId: ins_ABCdefGHIjk
+              receivedAt: "2026-12-22T16:08:00Z"
+              eventType: connection_lost
+              eventData:
+                disconnectedAt: "2026-12-22T16:03:00Z"
+      responses:
+        "200":
+          description: Return a 200 status to indicate that the data was received successfully
+  connection_restored:
+    post:
+      operationId: receiveConnectionRestoredEvent
+      tags:
+        - Session
+      summary: Connection restored event
+      description: >-
+        System event emitted when the connection to WhatsApp is back. Sent only
+        if `connection_lost` was sent for the same outage. Not sent if the
+        instance is unpaired during the outage; `logged_out` ends it instead.
+        The event may be delivered more than once, always with the same
+        `eventId`. This is a system event — it is always delivered regardless
+        of event filter configuration and cannot be opted out of.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConnectionRestoredEvent"
+            example:
+              eventId: evt_def0123456789012
+              instanceId: ins_ABCdefGHIjk
+              receivedAt: "2026-12-22T16:20:00Z"
+              eventType: connection_restored
+              eventData:
+                disconnectedAt: "2026-12-22T16:03:00Z"
+                connectedAt: "2026-12-22T16:20:00Z"
+      responses:
+        "200":
+          description: Return a 200 status to indicate that the data was received successfully
   user_presence:
     post:
       operationId: receiveUserPresenceEvent
@@ -1174,6 +1234,77 @@ components:
         eventData:
           type: object
           description: Empty object, event signals sync completion
+    ConnectionLostEvent:
+      type: object
+      required:
+        - eventId
+        - instanceId
+        - receivedAt
+        - eventType
+        - eventData
+      properties:
+        eventId:
+          type: string
+          description: Unique event identifier. Repeated deliveries of the same event keep the same value.
+        instanceId:
+          type: string
+          description: The ID of the WhatsApp instance that generated the event
+        receivedAt:
+          type: string
+          format: date-time
+          description: The timestamp when the event was received
+        eventType:
+          type: string
+          enum:
+            - connection_lost
+          description: The type of event
+        eventData:
+          type: object
+          required:
+            - disconnectedAt
+          properties:
+            disconnectedAt:
+              type: string
+              format: date-time
+              description: When the instance lost its connection to WhatsApp
+    ConnectionRestoredEvent:
+      type: object
+      required:
+        - eventId
+        - instanceId
+        - receivedAt
+        - eventType
+        - eventData
+      properties:
+        eventId:
+          type: string
+          description: Unique event identifier. Repeated deliveries of the same event keep the same value.
+        instanceId:
+          type: string
+          description: The ID of the WhatsApp instance that generated the event
+        receivedAt:
+          type: string
+          format: date-time
+          description: The timestamp when the event was received
+        eventType:
+          type: string
+          enum:
+            - connection_restored
+          description: The type of event
+        eventData:
+          type: object
+          required:
+            - disconnectedAt
+            - connectedAt
+          properties:
+            disconnectedAt:
+              type: string
+              format: date-time
+              description: When the instance lost its connection to WhatsApp
+            connectedAt:
+              type: string
+              format: date-time
+              description: When the instance reconnected to WhatsApp
     ChatSettingEvent:
       type: object
       required:
