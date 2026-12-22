@@ -111,8 +111,15 @@ for (const [execute, operation, params, expected] of cases) {
   );
 }
 
-function triggerContext({ secret, signature, raw, credentialsError } = {}) {
-  const body = {
+function triggerContext({
+  secret,
+  signature,
+  raw,
+  credentialsError,
+  payload,
+  params,
+} = {}) {
+  const body = payload ?? {
     eventType: "message",
     eventData: { text: "hi", adReferral: { ctwaClid: "click" } },
   };
@@ -136,6 +143,7 @@ function triggerContext({ secret, signature, raw, credentialsError } = {}) {
         parseEventData: true,
         autoDownloadMedia: false,
         includeRawEvent: false,
+        ...params,
       })[name],
     getNode: () => ({
       credentials: secret ? { wsApiApi: { id: "test" } } : undefined,
@@ -155,6 +163,58 @@ test("trigger accepts unsigned events without optional credentials and preserves
     triggerContext({ credentialsError: true }),
   );
   assert.equal(result.workflowData[0][0].json.adReferral.ctwaClid, "click");
+});
+
+const disconnectedAt = "2026-12-22T16:03:00Z";
+const connectedAt = "2026-12-22T16:20:00Z";
+for (const [eventType, eventData] of [
+  ["connection_lost", { disconnectedAt }],
+  ["connection_restored", { disconnectedAt, connectedAt }],
+]) {
+  const envelope = {
+    eventId: "evt_1",
+    instanceId: "ins_1",
+    receivedAt: "2026-12-22T16:20:01Z",
+    eventType,
+  };
+  const payload = { ...envelope, eventData };
+  for (const [parseEventData, includeRawEvent, expected] of [
+    [true, false, { ...envelope, ...eventData }],
+    [false, false, payload],
+    [true, true, { ...envelope, ...eventData, rawEvent: payload }],
+  ]) {
+    test(`trigger outputs ${eventType} (parse: ${parseEventData}, raw: ${includeRawEvent})`, async () => {
+      const result = await WsApiTrigger.prototype.webhook.call(
+        triggerContext({
+          payload,
+          params: { events: [eventType], parseEventData, includeRawEvent },
+        }),
+      );
+      assert.deepEqual(result.workflowData, [[{ json: expected }]]);
+    });
+  }
+}
+for (const eventType of [
+  "connection_lost",
+  "connection_restored",
+  "future_event",
+]) {
+  test(`trigger answers 200 without running for unsubscribed ${eventType}`, async () => {
+    const ctx = triggerContext({ payload: { eventType, eventData: {} } });
+    const result = await WsApiTrigger.prototype.webhook.call(ctx);
+    assert.equal(ctx.response.statusCode, 200);
+    assert.equal(result.webhookResponse.status, 200);
+    assert.equal(result.workflowData, undefined);
+  });
+}
+test("trigger offers connection events without changing the default selection", () => {
+  const events = new WsApiTrigger().description.properties.find(
+    ({ name }) => name === "events",
+  );
+  const values = events.options.map(({ value }) => value);
+  assert.ok(values.includes("connection_lost"));
+  assert.ok(values.includes("connection_restored"));
+  assert.deepEqual(events.default, ["message"]);
 });
 test("trigger verifies original bytes, including whitespace", async () => {
   const raw = Buffer.from(

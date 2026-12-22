@@ -248,6 +248,17 @@ The WSAPI Trigger node supports advanced webhook features:
 - **Event Parsing**: Automatic parsing of webhook payloads
 - **Raw Event Data**: Optionally include raw event data in output
 
+### Connection Events
+
+Select these event types to be notified when a paired instance loses its connection to WhatsApp:
+
+- **Connection Lost** (`connection_lost`) - The instance has been disconnected for 5 consecutive minutes. Sent once per outage, with `disconnectedAt`.
+- **Connection Restored** (`connection_restored`) - The connection is back. Sent only after a Connection Lost event, with `disconnectedAt` and `connectedAt`.
+
+If the instance is unpaired during the outage, Connection Restored is not sent and the outage ends with **Logged Out** (`logged_out`), so select that event too if you track outages.
+
+WSAPI always sends these events, whatever event filters the instance has. The trigger answers HTTP 200 to event types you did not select and does not start the workflow. An event can be delivered more than once with the same `eventId`; use that field to discard duplicates.
+
 ## AI Agent Integration
 
 The WSAPI node has `usableAsTool` enabled, making it directly usable as a tool within n8n's AI Agent nodes. AI agents can leverage any WSAPI operation — send messages, manage groups, check users, and more — as part of their workflows.
